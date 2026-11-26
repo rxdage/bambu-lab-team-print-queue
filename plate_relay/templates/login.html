@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from 'forms.html' import token with context %}
+{% block title %}登录{% endblock %}{% block body %}
+<section class="login card">
+    <h1>登录打印台</h1>
+    <form method="post">
+        {{ token() }}
+        <label>
+            用户名<input name="name" autocomplete="username" required maxlength="60">
+        </label>
+        <label>
+            密码<input type="password"
+                     name="password"
+                     autocomplete="current-password"
+                     required
+                     maxlength="256">
+        </label>
+        <button>登录</button></form></section>{% endblock %}

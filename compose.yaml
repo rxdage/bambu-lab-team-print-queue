@@ -1,0 +1,20 @@
+services:
+  relay:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${PLATE_BIND:-127.0.0.1}:${PLATE_PORT:-8000}:8000"
+    environment:
+      PLATE_COOKIE_SECURE: "${PLATE_COOKIE_SECURE:-0}"
+      PLATE_SYNC_TOKEN: "${PLATE_SYNC_TOKEN:-}"
+      FEISHU_APP_ID: "${FEISHU_APP_ID:-}"
+      FEISHU_APP_SECRET: "${FEISHU_APP_SECRET:-}"
+    volumes:
+      - relay-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).read()"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+volumes:
+  relay-data:

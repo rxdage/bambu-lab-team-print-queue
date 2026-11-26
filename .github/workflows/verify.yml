@@ -1,0 +1,40 @@
+name: Verify deployment
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install application and test dependencies
+        run: |
+          python -m pip install --require-hashes -r requirements.txt
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Check transaction and privacy rules
+        run: python -m unittest discover -s tests -v
+      - name: Build and start on an empty volume
+        run: docker compose up --build --wait
+      - name: Exercise the deployed web application
+        shell: bash
+        run: |
+          export PLATE_TEST_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(24))')"
+          for account in maker desk; do
+            role=member
+            if [[ "$account" == desk ]]; then role=operator; fi
+            printf '%s\n%s\n' "$PLATE_TEST_PASSWORD" "$PLATE_TEST_PASSWORD" | docker compose exec -T relay python -m plate_relay add-user "$account" --role "$role"
+          done
+          python -m tests.browser_flow http://127.0.0.1:8000
+      - name: Recreate the container and verify persisted results
+        run: |
+          docker compose up --force-recreate --wait
+          docker compose exec -T relay python -c "from plate_relay.store import connect,data_path; db=connect(data_path()); assert [r[0] for r in db.execute('SELECT state FROM jobs ORDER BY id')]==['closed','reserved']; assert db.execute('SELECT count(*) FROM lessons WHERE shared=1').fetchone()[0]==1"
+      - if: always()
+        run: docker compose down -v

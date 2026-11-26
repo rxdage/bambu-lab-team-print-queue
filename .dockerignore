@@ -1,0 +1,6 @@
+**
+!plate_relay/
+!plate_relay/**
+**/__pycache__/
+!requirements.txt
+!Dockerfile

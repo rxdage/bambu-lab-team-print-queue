@@ -1,0 +1,14 @@
+{% macro token() %}
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+{% endmacro %}
+{% macro action(job, verb, text, onsite='', next_id=None) %}
+    <form class="action"
+          method="post"
+          action="{{ url_for('update', job_id=job.id, action=verb) }}">
+        {{ token() }}
+        {% if next_id %}<input type="hidden" name="next_id" value="{{ next_id }}">{% endif %}
+        {% if onsite %}<label class="check"><input type="checkbox"
+                                                   name="onsite"
+                                                   value="yes"
+                                                   required>{{ onsite }}</label>{% endif %}
+        <button>{{ text }}</button></form>{% endmacro %}

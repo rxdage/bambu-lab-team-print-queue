@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% from 'forms.html' import token with context %}
+{% macro row(j) %}<li><a href="{{ url_for('detail',job_id=j.id) }}"><span class="number">#{{ j.id }}</span><strong>{{ j.title }}</strong><small>{{ j.owner_name }} · {{ labels[j.state] }}</small></a></li>{% endmacro %}
+{% block body %}
+    <div class="pagehead">
+        <h1>共享打印台</h1>
+        <a href="{{ url_for('board') }}" class="minor">刷新状态 ↻</a>
+    </div>
+    <div class="grid">
+        <div>
+            <section class="machine">
+                <div class="eyeline"><span class="dot"></span>当前占用</div>
+                {% if active %}<h2><a href="{{ url_for('detail',job_id=active.id) }}">#{{ active.id }}　{{ active.title }}</a></h2>
+                    <p>{{ labels[active.state] }} · {{ active.owner_name }}</p>{% else %}<h2>设备可交接</h2><p>{% if waiting %}下一盘由队首提交人或值班员现场确认。{% else %}当前没有待打印工单。{% endif %}</p>{% endif %}</section>
+            <section class="card">
+                <h2>等待队列 <span class="count">{{ waiting|length }}</span></h2>
+            {% if waiting %}<ol class="rows">{% for j in waiting %}{{ row(j) }}{% endfor %}</ol>{% else %}<p class="muted">暂无排队工单</p>{% endif %}</section>
+            <section class="card">
+                <h2>现场配置</h2>
+                <p class="multiline">{{ station or '值班员尚未登记板材、喷嘴和装料。' }}</p>
+                {% if g.user.role=="operator" %}<details><summary>更新现场配置</summary><form method="post"
+                                                                                        action="{{ url_for('station') }}">{{ token() }}
+                    <label>板材、喷嘴、料位和核对时间<textarea name="setup" maxlength="500" required>{{ station }}</textarea></label><button>保存配置</button></form></details>{% endif %}</section>
+            {% if history %}<section class="card"><h2>近期结束</h2><ol class="rows">{% for j in history %}{{ row(j) }}{% endfor %}</ol></section>{% endif %}
+        </div>
+        <aside class="card">
+            <h2>提交一盘</h2>
+            <form method="post"
+                  enctype="multipart/form-data"
+                  action="{{ url_for('submit') }}">
+                {{ token() }}
+                <input type="hidden"
+                       name="submission"
+                       value="{{ submission }}"><label>工单名称<input name="title"
+                                                                  required
+                                                                  maxlength="80"
+                                                                  placeholder="例如，旋钮试装">
+                </label>
+                <label>
+                    本盘要求<textarea name="setup"
+                                  required
+                                  maxlength="400"
+                                  placeholder="材料、喷嘴、板材和需要现场核对的条件"></textarea>
+                </label>
+                <label>
+                    工程或单盘切片<input type="file"
+                                  name="file"
+                                  accept=".3mf"
+                                  required></label><small>每单一盘 · .3mf / .gcode.3mf · 最大 64 MiB</small>
+                {% if feishu and g.user.recipient %}<label class="check"><input type="checkbox"
+                                                                                name="notify"
+                                                                                value="yes">飞书私信提醒我取件</label>{% endif %}
+                <button>加入队列</button></form></aside></div>{% endblock %}

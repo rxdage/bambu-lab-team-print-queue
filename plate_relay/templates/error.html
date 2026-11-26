@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block title %}操作提示{% endblock %}
+{% block body %}<section class="card login"><span class="number">{{ error.code }}</span><h1>操作未完成</h1><p>{{ error.description }}</p><a href="{{ url_for('board') }}">返回打印台</a></section>{% endblock %}

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>{% block title %}共享打印台{% endblock %} · Plate Relay</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    </head>
+    <body>
+        <header>
+            <div class="bar">
+                <a class="brand"
+                   href="{{ url_for('board') }}"><span class="mark"
+                                                       aria-hidden="true"></span> Plate Relay</a>
+                {% if g.user %}<nav><a href="{{ url_for('board') }}">打印队列</a><a href="{{ url_for('lessons') }}">共享经验</a></nav>
+                    <form method="post" action="{{ url_for('logout') }}" class="account"><input type="hidden" name="csrf" value="{{ csrf }}"><span>{{ g.user.name }}</span><button class="link">退出</button></form>{% endif %}</div></header>
+            <main>
+                {% block body %}{% endblock %}
+            </main>
+        </body>
+    </html>

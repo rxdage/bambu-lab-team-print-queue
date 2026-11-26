@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}共享经验{% endblock %}
+{% block body %}<div class="pagehead"><h1>共享经验</h1></div><section class="card">
+    {% for n in lessons %}<article><a class="minor"
+                                      href="{{ url_for('detail', job_id=n.job) }}">工单 #{{ n.job }}</a><h2>{{ n.part }}</h2><p>{{ n.observed }}</p>
+        <p><b>适用条件</b> {{ n.scope }}</p>
+        <p><b>下次做法</b> {{ n.advice }}</p>
+        </article>
+    {% else %}<p>在已完成工单填写实物反馈时，勾选团队共享即可收录。</p>{% endfor %}</section>{% endblock %}

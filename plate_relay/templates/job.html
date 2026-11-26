@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% from 'forms.html' import action,token with context %}
+{% block title %}工单 #{{ job.id }}{% endblock %}
+{% block body %}<a class="minor" href="{{ url_for('board') }}">← 打印队列</a>
+<div class="pagehead">
+    <h1><span class="number">#{{ job.id }}</span> {{ job.title }}</h1>
+    <span class="badge">{{ labels[job.state] }}</span>
+</div>
+<div class="grid">
+    <div>
+        <section class="card">
+            <h2>本盘要求</h2>
+            <p class="multiline">{{ job.setup }}</p>
+            <p class="muted">提交人 {{ job.owner_name }} · {{ job.submitted }} UTC</p>
+            {% if private %}<p><a href="{{ url_for('download',job_id=job.id) }}">下载 {{ job.filename }}</a> · {{ '含单盘刀路' if job.sliced else '模型工程，需在 Studio 切片' }}</p>
+                <details><summary>核对提交文件 SHA-256</summary><code>{{ job.digest }}</code></details>{% endif %}</section>
+        <section class="card">
+            <h2>现场交接</h2>
+            {% if private %}
+                {% if job.state=="queued" %}
+                    {% if not busy and first and first.id==job.id %}
+                        {{ action(job,'reserve','接手这一盘','已在现场确认设备空闲、板面清空、喷嘴和用料符合本盘要求。') }}
+                {% else %}<p>等待前一盘取件清盘。</p>{% endif %}{{ action(job,'cancel','撤回排队') }}
+                {% elif job.state=="reserved" %}<p>请在 Bambu Studio 打开本单文件，复核设备、盘号、料位和最终刀路。实机开始后确认。</p>
+                    {{ action(job,'start','已在实机开打') }}{{ action(job,'release','尚未开打，退回队列') }}
+                {% elif job.state=="printing" %}<p>请核对当前实机工单，再登记结果。</p>{{ action(job,'finish','已打印完成') }}{{ action(job,'stop','实机已中止') }}
+                {% elif job.state=="pickup" %}<p>本盘已{{ job.result }}。请到设备旁取走零件并清空板面。</p>
+                    {{ action(job,'clear','确认本盘已清空','我已在现场取件、清空板面。') }}
+                    {% if first and permitted(g.user,first) %}<div class="handoff"><strong>下一盘 #{{ first.id }} · {{ first.title }}</strong><p>{{ first.setup }}</p>
+                        {{ action(job,'clear','清盘并接手下一盘','已取件清盘，并已核对下一盘的设备、喷嘴、板材和耗材。',first.id) }}</div>{% endif %}
+            {% else %}<p>{{ labels[job.state] }}{% if job.result %} · 打印{{ job.result }}{% endif %}</p>{% endif %}
+            {% if job.notify and job.notice_state %}<p>飞书提醒 · {{ {'sent':'已送达','failed':'投递失败，请联系取件人','pending':'等待投递','collected':'已取件'}[job.notice_state] }}</p>{% endif %}
+        {% else %}<p>由本单提交人或值班员办理交接。</p>{% endif %}</section>
+    <section class="card">
+        <h2>试制反馈</h2>
+        {% for note in lessons %}<article><h3>{{ note.part }}</h3><p>{{ note.observed }}</p><p><b>适用条件</b> {{ note.scope }}</p><p><b>下次做法</b> {{ note.advice }}</p><small>{{ '团队共享' if note.shared else '仅本单' }}</small></article>{% endfor %}
+        {% if not lessons %}<p class="muted">暂无实物反馈</p>{% endif %}
+        {% if private and job.state in ["pickup","closed"] %}<form method="post"
+                                                                   action="{{ url_for('feedback',job_id=job.id) }}">{{ token() }}
+            <label>
+                零件或试样<input name="part"
+                            maxlength="80"
+                            required></label><label>实物结果<textarea name="observed"
+                                                                  maxlength="600"
+                                                                  required></textarea>
+                </label>
+                <label>
+                    适用条件<input name="scope"
+                               maxlength="400"
+                               required></label><label>下次做法<input name="advice"
+                                                                  maxlength="400"
+                                                                  required>
+                    </label>
+                    <label class="check"><input type="checkbox" name="shared" value="yes">将这条反馈加入团队共享经验和 AI 接口</label><button>保存反馈</button></form>{% endif %}</section>
+        </div><aside class="card"><h2>交接记录</h2><ol class="timeline">{% for e in events %}<li><strong>{{ labels[e.state] }}</strong><small>{{ e.name }} · {{ e.stamp }} UTC</small></li>{% endfor %}</ol></aside></div>{% endblock %}
