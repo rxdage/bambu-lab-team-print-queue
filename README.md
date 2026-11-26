@@ -1,8 +1,8 @@
-# Plate Relay · 共享打印台
+# Bambu Lab Print Queue · 拓竹共享打印队列
 
-一台打印机，几位同事。上一盘打完后，取件人确认清盘，下一位核对板材、喷嘴和耗材，再接手自己的工单。每次试装的结果可以跟着原单留下，也可以分享给团队。
+几位同事共用一台拓竹 H3C 时，打开队列就能看到谁在打、谁该取件、下一盘轮到谁。上一盘取件清盘后，下一位核对板材、喷嘴和耗材，在 Bambu Studio 里开打。试装结果可以按零件记回原单，勾选共享后同事就能查到。
 
-Plate Relay is a self-hosted handoff board for teams sharing one 3D printer. It tracks file custody, pickup, physical bed clearance and part feedback. Print through your own Bambu Studio installation.
+Plate Relay is a self-hosted print queue for teams sharing a Bambu Lab 3D printer. Submit a 3MF file, see whose turn it is, and confirm the plate is clear for the next person. Start prints in Bambu Studio.
 
 ![两位示例用户的共享打印台：第一盘待取件，第二盘已排队](docs/workbench.png)
 
@@ -20,7 +20,7 @@ Plate Relay is a self-hosted handoff board for teams sharing one 3D printer. It 
 需要 Docker Engine 和 Docker Compose v2。在有持久磁盘的主机上运行：
 
 ```sh
-git clone https://github.com/rxdage/plate-relay.git
+git clone https://github.com/rxdage/bambu-lab-print-queue.git plate-relay
 cd plate-relay
 docker compose up -d --build --wait
 docker compose exec relay python -m plate_relay add-user desk --role operator
